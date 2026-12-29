@@ -6,7 +6,7 @@
 
 Unsaid is the 24/7 QA department for companies that ship AI products. After every update, it shows what broke and which change did it. It is for the engineer who must explain why an answer changed. Legal AI is first, then support, shopping and coding agents.
 
-**[Try it in your browser](https://sudarsh3301.github.io/unsaid/try.html)**: no install, and your logs stay on your device.
+**[Try it in your browser](https://sudarsh3301.github.io/unsaid/try.html)**: paste 2 lists of answers, from before and after an update. No install, and your data stays on your device.
 
 ```bash
 git clone https://github.com/Sudarsh3301/unsaid

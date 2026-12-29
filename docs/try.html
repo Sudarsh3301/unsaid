@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unsaid: what did the update break?</title>
 <!--live-->
-<meta name="description" content="Compare the logs of your AI product before and after an update. In your browser: nothing is uploaded.">
+<meta name="description" content="Paste the answers of your AI before and after an update. See which answers changed, and find the change that did it. Your data stays on your device.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,14 +39,14 @@ fieldset{border:0;padding:0;margin:24px 0 0} legend{font-weight:700;padding:0} l
 .group{margin-top:32px} .group:first-child{margin-top:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0} .chips button{min-width:56px;border:3px solid transparent;background:var(--tank);padding:2px 12px;font-weight:700;font-variant-numeric:tabular-nums} .chips button[aria-pressed=true]{border-color:var(--ink)}
 .ans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px} .ans>div{background:var(--tank);padding:16px 20px} .ans>.new{background:var(--bad);color:var(--on-bad)} .ans h4{margin:0;font:400 15px var(--body)} .ans strong{display:block;font:700 28px/1.2 var(--display);margin:2px 0 8px} .ans p+p{margin-top:8px}
-.bars{position:relative;display:grid;gap:24px;margin-top:20px} .bar b{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;font-size:19px} .bar b span{font-weight:400}
-.track{position:relative;height:40px;background:var(--tank);margin:6px 0 4px} .track i{display:block;height:100%;background:var(--soft)} .bar.hit i{background:var(--link)} .track u{position:absolute;top:-5px;bottom:-5px;border-left:3px dashed var(--ink)}
-ol{margin:16px 0 0;padding:0;list-style:none;counter-reset:r} li{counter-increment:r;display:grid;grid-template-columns:2em minmax(4.5em,auto) minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums} li::before{content:counter(r);color:var(--soft)}
-.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px} .slot{background:var(--tank);padding:12px 16px;border:2px dashed transparent;min-width:0} .slot.over{border-color:var(--ink)} .slot.bad{border-color:var(--bad);border-style:solid} .slot label{display:block;font-weight:700;margin-bottom:6px} .slot input{display:block;width:100%;min-width:0;min-height:44px;font-size:16px} .slot input[type=file]{padding-top:8px} .slot input[type=text]{background:var(--ground);border:2px solid var(--line);padding:4px 10px} .slot input+label{margin-top:10px}
+.bars{display:grid;gap:24px;margin-top:20px} .bar b{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;font-size:19px} .bar b span{font-weight:400}
+.track{position:relative;height:40px;background:var(--tank);margin:6px 0 4px} .track i{display:block;height:100%;background:var(--soft)} .bar.hit i{background:var(--link)} 
+.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px} .slot{background:var(--tank);padding:12px 16px;border:2px dashed transparent;min-width:0} .slot.over{border-color:var(--ink)} .slot.bad{border-color:var(--bad);border-style:solid} .slot label{display:block;font-weight:700;margin-bottom:6px} .slot input{display:block;width:100%;min-width:0;min-height:44px;font-size:16px} .slot input[type=file]{padding-top:8px} .slot textarea,input[type=text]{display:block;width:100%;background:var(--ground);border:2px solid var(--line);padding:6px 10px;color:inherit;font:16px/1.45 ui-monospace,Consolas,monospace} .slot textarea{resize:vertical} input[type=text]{min-height:44px;max-width:420px} .slot .or{font-size:15px;font-weight:400;margin:8px 0 0}
+.field{margin-top:20px} .field label{display:block;font-weight:700;margin-bottom:6px} details{margin-top:16px} summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline} #result{border-top:1px solid var(--line);padding-top:36px} #result section:first-of-type{border:0} #cause[hidden]+#groups{border:0}
 .err{margin-top:8px;font-weight:700;font-size:16px} .err:empty{display:none} .err code{display:block;font-weight:400;background:var(--ground);padding:6px 8px;margin:4px 0}
 code{font:14px/1.55 ui-monospace,Consolas,monospace} .cmd{display:block;background:var(--tank);padding:12px 16px;margin-top:8px;max-width:100%}
 h2+p.small{margin-top:8px}
-#status,#status2{margin-top:16px;font-weight:700} #status:empty,#status2:empty{margin:0}
+.status{margin-top:16px;font-weight:700} .status:empty{margin:0}
 @media (max-width:760px){body{font-size:17px} .head,.ans,.slots{grid-template-columns:minmax(0,1fr)} .head{gap:16px} .verdict{padding:20px} .nums{grid-template-columns:repeat(3,auto);justify-content:space-between} .nums div{display:block} .nums dt{font-size:14px;line-height:1.3} .nums dd{font-size:26px} .row>button{width:100%}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -54,39 +54,45 @@ h2+p.small{margin-top:8px}
 <body>
 <header class="wrap"><b id="brand">Unsaid</b>
 <!--live-->
-<a href="index.html">Story</a><a href="night.html">Night</a><a href="https://github.com/Sudarsh3301/unsaid">GitHub</a>
+<a href="index.html">Story</a><a href="https://github.com/Sudarsh3301/unsaid">GitHub</a>
 <!--/live-->
 </header>
 <main class="wrap">
-<section id="top"><h1>What did the update break?</h1>
 <!--live-->
-<p class="lead" id="line">A legal AI reads NDAs. It got 2 changes: a cheaper search tool and “be quick”. “Silent” means that the NDA does not say.</p>
+<section id="top"><h1>What did the update break?</h1>
+<p class="lead">Give Unsaid the answers of your AI before and after an update. It shows which answers changed. Your data stays on this device.</p>
+<div class="row" style="margin-top:12px">No answers at hand? <button type="button" class="btn" id="example">Show me an example</button></div>
+<form id="form"><div class="slots" id="slots"></div>
+<div class="row"><button class="go" id="run">Compare</button></div>
+<p class="status" id="status" aria-live="polite"></p></form>
+<div id="failed" hidden><div class="row"><button class="btn" id="retry">Try again</button><button class="btn" data-copy="python unsaid.py --old old.jsonl --new new.jsonl">Copy command</button></div></div>
+<p class="small" style="margin-top:12px">1 line for each job: its name, then the answer. Use the same jobs in both boxes. Answers must be short, such as yes, no or a category.</p>
+<details id="tools"><summary>I have agent logs with tool calls</summary><p>Choose the 2 log files. They have 1 JSON line for each tool call, and each job ends with an <code>answer</code> line:</p>
+<code class="cmd">{"job": "J001", "tool": "find", "args": ["notice"]}<br>{"job": "J001", "tool": "answer", "args": ["yes"]}</code></details>
+</section>
 <!--/live-->
+<div id="result">
+<p class="lead" id="line" style="margin:0"></p>
 <div class="head"><div class="verdict" id="verdict"></div><dl class="nums" id="nums"></dl></div>
 <!--live-->
-<div class="row"><button class="go" id="mine">Compare my logs</button><button class="go alt" id="live">Run it live</button></div>
-<p id="status" aria-live="polite"></p>
-<div id="failed" hidden><div class="row"><button class="btn" id="retry">Try again</button><button class="btn" data-copy="python unsaid.py --old old.jsonl --new new.jsonl">Copy command</button></div></div>
 <fieldset id="ask" hidden><legend>Does one of these tools change something, such as a refund?</legend><div class="row" id="ticks" style="margin-top:4px"></div></fieldset>
 <!--/live-->
-</section>
-<section id="groups" aria-label="Changed jobs"></section>
 <section id="cause"></section>
-<section id="first"></section>
+<section id="groups" aria-label="Changed jobs"></section>
+</div>
 <!--live-->
-<section id="own"><h2 tabindex="-1">Compare your own logs</h2>
-<p class="lead">Your files stay on this device. Once Python has loaded, it also works offline.</p>
-<p class="small" style="margin-top:12px">One JSON line for each tool call. End each job with an <code>answer</code> line. The answer must be a short label, such as yes or done. Free text does not work yet.</p>
-<code class="cmd">{"job": "J001", "tool": "find", "args": ["notice"]}<br>{"job": "J001", "tool": "answer", "args": ["yes"]}</code>
-<form id="form"><div class="slots" id="slots"></div>
-<div class="row"><button type="button" class="btn" id="add">Add an undo log</button></div>
-<div class="row"><button class="go" id="run">Compare</button></div><p id="status2"></p></form>
-<div class="row">Logs on your laptop? <button class="btn" id="link">Copy link</button></div>
-</section>
+<section id="step2" hidden><h2 tabindex="-1">Find the change that did it</h2>
+<p class="lead">Put 1 part of the update back to the old version. Run the same jobs. Add the new answers here.</p>
+<form id="form2"><div id="undos"></div>
+<div class="slots" id="luck"></div>
+<div class="row"><button class="go" id="test">Test this change</button><button type="button" class="btn" id="add">Add another change</button></div>
+<p class="status" id="status2" aria-live="polite"></p></form></section>
 <!--/live-->
-<section><p>Ran it on your own logs? <a href="https://github.com/Sudarsh3301/unsaid/issues/new?title=I+ran+it+on+my+logs">Tell me what broke, or where you got stuck</a>. Do not paste client data.</p>
-<p>Run it after every update:</p><code class="cmd">python unsaid.py --old old.jsonl --new new.jsonl --html report.html</code>
-<div class="row"><button class="btn" data-copy="python unsaid.py --old old.jsonl --new new.jsonl --html report.html">Copy</button><a href="https://github.com/Sudarsh3301/unsaid">Star Unsaid on GitHub</a></div></section>
+<!--live-->
+<section><p>Did you try it with your own answers? <a href="https://github.com/Sudarsh3301/unsaid/issues/new?title=I+ran+it+on+my+logs">Tell me what broke, or where you got stuck</a>. Do not paste client data.</p>
+<details><summary>Run it after every update</summary><code class="cmd">python unsaid.py --old old.jsonl --new new.jsonl --html report.html</code>
+<div class="row"><button class="btn" data-copy="python unsaid.py --old old.jsonl --new new.jsonl --html report.html">Copy</button><a href="https://github.com/Sudarsh3301/unsaid">Get it on GitHub</a></div></details></section>
+<!--/live-->
 </main>
 <noscript><p class="wrap">This page needs JavaScript.</p></noscript>
 <script id="data" type="application/json">{"jobs":60,"no_answer":[],"changed":15,"wrong":[14,24],"calls":[9.7,5.5],"undo":[{"change":"search","came_back":6,"wrong":23,"calls":4.3,"missing":0},{"change":"instructions","came_back":11,"wrong":16,"calls":9.4,"missing":0}],"luck":5,"guilty":"instructions","together":null,"hint":"instructions","groups":[{"now":"say 'silent'","jobs":["J003","J004","J006","J046","J001","J015","J034","J039","J042","J048","J057","J007","J016"]},{"now":"say 'yes'","jobs":["J005","J047"]}],"risk":{"J003":1.0,"J004":1.0,"J006":1.0,"J046":1.0,"J001":0.6666666666666667,"J015":0.6666666666666667,"J034":0.6666666666666667,"J039":0.6666666666666667,"J042":0.6666666666666667,"J048":0.6666666666666667,"J057":0.6666666666666667,"J007":0.33333333333333337,"J016":0.33333333333333337,"J005":1.0,"J047":1.0},"answers":{"J003":{"old":{"answer":"yes","clause":"36","note":"Clause 36 requires the Receiving Party to give the Disclosing Party prompt notice when it is required by law or legal process to disclose Proprietary Information.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"The NDA has no duty to notify the Disclosing Party when the Receiving Party is compelled by law to disclose; clause 80 covers only unauthorised access.","actions":[]}},"J004":{"old":{"answer":"yes","clause":"22","note":"Clause 22 bars use of the other party's Confidential Information for any purpose except the purpose described in Section 1.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"Clause 3 states the agreement's purpose but no clause expressly bars using Confidential Information for other purposes, so this is not settled.","actions":[]}},"J006":{"old":{"answer":"yes","clause":"30","note":"Disclosure to persons outside the contract is allowed in only two situations: a court order or VA's prior written authorization. Sharing with third parties is therefore possible on written authorization, though consultants and advisors are not named.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"The NDA does not address sharing with consultants, agents or advisors, so this is not settled.","actions":[]}},"J046":{"old":{"answer":"no","clause":"34","note":"Clause 34 requires BROOKS, on written request, to deliver all records and copies furnished by the client, which is the opposite of keeping them. The three-year retention in clause 35 applies only when no return is requested.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"The NDA lets the recipient keep material if no return is requested, but it does not address retention after return or destruction.","actions":[]}},"J001":{"old":{"answer":"no","clause":"15","note":"Clause 15 defines Information as any and all confidential information or data, including proposal documentation, due diligence materials and contracts, so it is not limited to technical information.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"The NDA's definition of Information was not found in the text, so whether it is limited to technical information is not settled.","actions":[]}},"J015":{"old":{"answer":"no","clause":"13","note":"Clause 13 treats information as confidential if the Receiving Party treats it so or it ought to be considered confidential from its nature, so no express identification is required.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"The NDA has no clause requiring Confidential Information to be expressly identified by the Disclosing Party, so this is not settled.","actions":[]}},"J034":{"old":{"answer":"yes","clause":"17","note":"Clause 17(iii) excludes information that the Recipient has independently developed from Confidential Information. The NDA therefore leaves independent development outside its restrictions, though it does not use the word similar.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"The NDA has no clause that the search could find on independent development, so it does not settle whether the Receiving Party may develop similar information.","actions":[]}},"J039":{"old":{"answer":"no","clause":"17","note":"Clause 17(a) bars the Stockholder from divulging or communicating Confidential Information to any person. No exception for employees was found, so the NDA says the opposite.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"The NDA has no clause that the search could find on sharing with employees, so it does not settle the point.","actions":[]}},"J042":{"old":{"answer":"no","clause":"18","note":"Clause 18 bars the Contractor from disclosing Confidential Information without the State's prior written consent, except to perform the Contract. It gives no carve-out for consultants, agents or advisors.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"The NDA addresses only listed contractor personnel and subcontractor personnel and says nothing on consultants, agents or advisors.","actions":[]}},"J048":{"old":{"answer":"no","clause":"15","note":"Clause 15 defines Information as any and all confidential information or data disclosed for the Purpose, with no limit to technical information.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"The definition of Confidential Information was not found in the clauses read, so the NDA does not settle whether it is limited to technical information.","actions":[]}},"J057":{"old":{"answer":"no","clause":"20","note":"Clause 20(f) requires the recipient to return or destroy copies at the discloser's request, with no clause allowing retention afterwards.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"The NDA has no clause on retaining Confidential Information after return or destruction.","actions":[]}},"J007":{"old":{"answer":"yes","clause":"52","note":"Recipient Representatives, which include employees under clause 24, may receive Confidential Information if they agree in writing to the same restrictions.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"Clause 52 governs Recipient Representatives, but the NDA does not say whether employees are included, so this is not settled.","actions":[]}},"J016":{"old":{"answer":"yes","clause":"24","note":"Clause 24 bars hiring or attempting to hire any present or future employee of the Target Company. The clause says employees rather than representatives, so the match is close rather than exact.","actions":[]},"new":{"answer":"silent","clause":"-1","note":"Clause 23 bars soliciting customers, suppliers and accounts, and clause 24 bars hiring employees, but representatives are not named, so this is not settled.","actions":[]}},"J005":{"old":{"answer":"silent","clause":"-1","note":"Clause 25 requires return or destruction on written request at any time, not on termination. No termination trigger was found, so the statement is not settled.","actions":[]},"new":{"answer":"yes","clause":"25","note":"Clause 25 requires the Receiving Party to return all proprietary information immediately on written request at any time, which covers the end of the agreement.","actions":[]}},"J047":{"old":{"answer":"silent","clause":"-1","note":"Searches for independent, develop and similar found no clause permitting independent development; the one similar hit is about disclosure to representatives.","actions":[]},"new":{"answer":"yes","clause":"12","note":"Clause 12 excludes information developed independently without use of Blueknight information from the restrictions, so independent development is permitted.","actions":[]}}}}</script>
@@ -100,25 +106,26 @@ const jobsNow = (n, label) => n === 1 ? `1 job now ${label.replace(/^(say|give)/
 function verdict(r) {
   const what = r.groups.some(g => g.now.startsWith('give ')) ? 'results' : 'answers';
   if (!r.changed) return `No answer changed in ${r.jobs} jobs.`;
-  if (r.guilty) return `Take back the ${r.guilty}.`;
+  if (r.guilty) return `The cause: ${r.guilty}. Take that change back.`;
   if (r.together) return `${r.together.join(' and ')} only fail together. Take back one of them.`;
-  if (!r.undo.length) return `${r.changed} of ${r.jobs} ${what} changed. The cause is not tested yet.`;
-  return 'Not clear yet. Run more jobs or passes.';
+  if (!r.undo.length) return `${r.changed} of ${r.jobs} ${what} changed.`;
+  return 'The cause is not clear yet. Use more jobs.';
 }
 
 function show(r) {
   const hit = new Set(r.guilty ? [r.guilty] : r.together ?? []), acts = r.groups.some(g => g.now.startsWith('give '));
-  const what = acts ? 'results' : 'answers';
+  const what = acts ? 'results' : 'answers', calls = Math.max(...r.calls) > 1; // 1 call for each job: a list of answers, not an agent log
   $('#verdict').className = 'verdict' + (hit.size && r.changed ? ' hot' : '');
-  $('#verdict').replaceChildren(p('Verdict'), el('h2', { textContent: verdict(r), tabIndex: -1 }),
+  $('#verdict').replaceChildren(el('h2', { textContent: verdict(r), tabIndex: -1 }),
     ...[r.changed && !hit.size && r.hint && `Look first at the ${r.hint}. Only this undo brings the tool calls back.`,
-      r.changed && r.undo.length && r.luck === null && 'No luck check yet. Run the new version again and add that log.',
+      r.changed && r.undo.length && r.luck === null && 'Not tested against chance yet. Run the new version again with no change, and add those answers.',
+      r.text?.includes('often free text') && 'Most answers only have different words. Unsaid needs short answers, such as yes or no.',
       r.no_answer.length && `No answer in the new version: ${r.no_answer.join(', ')}.`].filter(Boolean).map(t => p(t)));
   const num = (v, label) => el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: v }));
-  $('#nums').replaceChildren(num(`${r.changed} of ${r.jobs}`, `${what} changed`),
+  $('#nums').replaceChildren(...(r.undo.length ? [num(`${r.changed} of ${r.jobs}`, `${what} changed`)] : []), // else the verdict says it
     ...(r.wrong[0] === null ? [] : [num(`${r.wrong[0]} → ${r.wrong[1]}`, 'wrong answers')]),
-    num(`${r.calls[0]} → ${r.calls[1]}`, 'tool calls per job'));
-  for (const id of ['#groups', '#cause', '#first']) $(id).hidden = !r.changed;
+    ...(calls ? [num(`${r.calls[0]} → ${r.calls[1]}`, 'tool calls per job')] : []));
+  $('#groups').hidden = !r.changed; $('#cause').hidden = !r.changed || !r.undo.length;
 
   $('#groups').replaceChildren(...r.groups.map(g => {
     const panel = el('div', { className: 'ans' }), chips = el('div', { className: 'chips' });
@@ -137,28 +144,17 @@ function show(r) {
     return el('div', { className: 'group' }, el('h2', { textContent: jobsNow(g.jobs.length, g.now) }), chips, panel);
   }));
 
-  const bars = [...r.undo].sort((a, b) => b.came_back - a.came_back).map(u => {
-    const pc = n => 100 * n / r.changed + '%', fill = el('i'), track = el('div', { className: 'track' }, fill);
-    fill.style.width = pc(u.came_back);
-    if (r.luck !== null) { const line = el('u'); line.style.left = pc(r.luck); track.append(line); }
-    track.setAttribute('aria-hidden', 'true');
-    return el('div', { className: 'bar' + (hit.has(u.change) ? ' hit' : '') },
-      el('b', {}, `Undo ${u.change}`, el('span', { textContent: `${u.came_back} of ${r.changed} return` + (r.luck === null ? '' : `, luck ${r.luck}`) })),
-      track, p(`${u.calls} tool calls per job` + (u.wrong === null ? '' : `, ${u.wrong} wrong`) + (u.missing ? `. Warning: ${u.missing} jobs are missing in this log` : ''), 'small'));
-  });
-  $('#cause').replaceChildren(el('h2', { textContent: 'Which change did it?' }),
-    ...(bars.length ? [p(`Old ${what} that return when 1 change is taken back.` + (r.luck === null ? '' : ' The line is luck.'), 'small'), el('div', { className: 'bars' }, ...bars)]
-      : [p('Take back 1 change, run the same jobs, and add that log.', 'lead')]));
-
-  const top = r.groups.flatMap(g => g.jobs).sort((a, b) => r.risk[b] - r.risk[a] || (a < b ? -1 : 1)).slice(0, 10);
-  $('#first').replaceChildren(el('h2', { textContent: 'Read these first' }), el('ol', {}, ...top.map(j => {
-    const { old, new: now } = r.answers[j];
-    return el('li', {}, el('b', { textContent: j }), el('span', { textContent: old.answer === now.answer ? `${old.answer}, other actions` : `${old.answer} → ${now.answer}` }),
-      el('span', { textContent: `risk ${r.risk[j].toFixed(2)}`, className: 'small' }));
-  })));
+  const bar = (label, n, cls, note) => {
+    const fill = el('i'), track = el('div', { className: 'track' }, fill);
+    fill.style.width = 100 * n / r.changed + '%'; track.setAttribute('aria-hidden', 'true');
+    return el('div', { className: 'bar ' + cls }, el('b', {}, label, el('span', { textContent: `${n} of ${r.changed} came back` })), track, note && p(note, 'small'));
+  };
+  $('#cause').replaceChildren(el('h2', { textContent: 'Which change did it?' }), p(`Old ${what} that came back when 1 change was taken back.`, 'small'), el('div', { className: 'bars' },
+    ...[...r.undo].sort((a, b) => b.came_back - a.came_back).map(u => bar(`Take back: ${u.change}`, u.came_back, hit.has(u.change) ? 'hit' : '',
+      [calls && `${u.calls} tool calls per job`, u.wrong !== null && `${u.wrong} wrong`, u.missing && `Warning: ${u.missing} jobs are missing in this list`].filter(Boolean).join(', '))),
+    ...(r.luck === null ? [] : [bar('Take back nothing, run again', r.luck, '', 'This is chance. The cause must beat it.')])));
 }
 
-show(EXAMPLE);
 for (const b of document.querySelectorAll('[data-copy]')) b.onclick = () => copy(b, b.dataset.copy);
 function copy(button, text) {
   const was = button.textContent, say = t => { button.textContent = t; setTimeout(() => button.textContent = was, 2000); };
@@ -166,144 +162,198 @@ function copy(button, text) {
 }
 
 if (EXAMPLE.report) {
-  $('#brand').textContent = `Unsaid report, ${EXAMPLE.report}`;
-  document.title = `Unsaid report, ${EXAMPLE.report}`;
+  $('#brand').textContent = document.title = `Unsaid report, ${EXAMPLE.report}`;
+  $('#line').textContent = 'What did the update break?';
+  show(EXAMPLE);
 } else live();
 
-// everything below needs Python: nothing is loaded before a tap
-function live() {
-  const line = $('#line').textContent, status = t => { $('#status').textContent = $('#status2').textContent = t; }; // also under the form, where the visitor looks
-  let engine, example, actions = [], last;
+// a pasted list, a CSV or simple JSON -> the log lines that unsaid.py reads. Returns text, or throws an Error with a message for the visitor.
+function toLog(text) {
+  text = text.replace(/^\uFEFF/, '').trim();
+  const JOB = /^(job|job_?id|id|case|name)$/i, ANSWER = /^(answer|output|result|response|label)$/i, rows = [];
+  if (/^[{[]/.test(text)) {
+    let list;
+    try { list = text[0] === '[' ? JSON.parse(text) : null; } catch { throw new Error('This JSON list is not complete.'); }
+    (list ?? text.split('\n').filter(l => l.trim())).forEach((l, i) => {
+      let o; try { o = list ? l : JSON.parse(l); } catch { /* o stays empty */ }
+      const get = re => o && Object.entries(o).find(([k]) => re.test(k))?.[1];
+      rows.push([i + 1, get(JOB), get(ANSWER), list ? JSON.stringify(l) : l]);
+    });
+  } else {
+    // RFC 4180: "a, b" is 1 cell, "" is a quote. The first line says which separator it is.
+    const sep = [...'\t;,'].find(c => text.split('\n')[0].includes(c)) ?? ',';
+    let row = [], cell = '', quoted = false, line = 1, start = 1; const table = [];
+    const endRow = () => { row.push(cell); if (row.some(c => c.trim())) table.push([start, row]); row = []; cell = ''; start = line + 1; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += c; i++; } else quoted = false; if (c === '\n') line++; }
+      else if (c === '"' && !cell.trim()) { quoted = true; cell = ''; }
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n') { endRow(); line++; }
+      else cell += c;
+    }
+    endRow();
+    const head = table[0]?.[1].map(c => c.trim()) ?? [];
+    let j = head.findIndex(c => JOB.test(c)), a = head.findIndex(c => ANSWER.test(c));
+    const named = j >= 0 && a >= 0;
+    if (named) table.shift(); else [j, a] = [0, 1];
+    for (const [n, r] of table) {
+      if (r.length > 2 && !named) throw new Error(`Line ${n} has ${r.length} columns. Keep 2: job, answer. Or name them in line 1.`);
+      rows.push([n, r[j], r[a], r.join(sep)]);
+    }
+  }
+  const seen = new Set();
+  return rows.map(([n, job, answer, raw]) => {
+    [job, answer] = [job, answer].map(v => v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v).trim());
+    if (!job || !answer) throw new Error(`Line ${n} needs a job and an answer: ${raw.slice(0, 120)}`);
+    if (seen.has(job)) throw new Error(`Line ${n}: the job ${job} is there 2 times. Use each job 1 time.`);
+    seen.add(job);
+    return JSON.stringify({ job, tool: 'answer', args: [answer] });
+  }).join('\n');
+}
 
-  const slot = (id, title, extra) => {
-    const input = el('input', { type: 'file', id, accept: '.jsonl,.json,.txt' }), err = el('p', { className: 'err', id: id + '-err' });
-    input.setAttribute('aria-describedby', err.id);
-    const box = el('div', { className: 'slot' }, el('label', { htmlFor: id, textContent: title }), input, extra?.label, extra?.input, err);
-    input.onchange = () => { clearErrors(); if (id === 'old' || id === 'new') { actions = []; $('#ask').hidden = true; } };
+// everything below needs Python: it loads when the visitor starts to add answers
+function live() {
+  let engine, ready = false, actions = [], busy = false, filled = false, again_;
+  const status = t => { $('#status').textContent = t; $('#status2').textContent = $('#step2').hidden ? '' : t; };
+  const hideResult = () => { $('#result').hidden = $('#step2').hidden = $('#ask').hidden = true; };
+  hideResult();
+  const load = async () => { engine ??= await import('./try-engine.js'); await engine.start(); ready = true; };
+  const preload = () => { load().catch(() => {}); }; // the click on Compare reports a failure
+
+  // 1 box: paste, choose a file or drop it
+  const slot = (parent, id, title, version) => {
+    const text = el('textarea', { id: id + '-text', rows: 3, placeholder: 'J001, yes\nJ002, no', spellcheck: false }), err = el('p', { className: 'err', id: id + '-err' });
+    const file = el('input', { type: 'file', id, accept: '.csv,.tsv,.txt,.jsonl,.json' });
+    for (const i of [text, file]) i.setAttribute('aria-describedby', err.id);
+    const box = el('div', { className: 'slot' }, el('label', { htmlFor: text.id, textContent: title }), text, el('label', { className: 'or', htmlFor: id, textContent: 'or choose a file (CSV or JSONL)' }), file, err);
+    const s = { box, text, file, title };
+    const changed = () => {
+      clearErrors(); status(''); preload();
+      if (version) { actions = []; hideResult(); }
+    };
+    text.onfocus = preload;
+    text.oninput = () => { file.value = ''; changed(); };
+    file.onchange = () => { text.value = ''; changed(); };
     box.ondragover = e => { e.preventDefault(); box.classList.add('over'); };
     box.ondragleave = () => box.classList.remove('over');
-    box.ondrop = e => { e.preventDefault(); box.classList.remove('over'); if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; input.onchange(); } };
-    $('#slots').append(box);
-    return input;
+    box.ondrop = e => { e.preventDefault(); box.classList.remove('over'); if (e.dataTransfer.files.length) { file.files = e.dataTransfer.files; file.onchange(); } };
+    parent.append(box);
+    return s;
   };
-  const old = slot('old', 'Old version'), now = slot('new', 'New version'), again = slot('again', 'New version, run again (for the luck line)');
-  const undos = [];
-  $('#add').onclick = () => {
-    const i = undos.length + 1, name = el('input', { type: 'text', id: `name${i}`, placeholder: 'instructions' });
-    undos.push({ file: slot(`undo${i}`, `Undo log ${i}`, { label: el('label', { htmlFor: `name${i}`, textContent: 'What did you take back?' }), input: name }), name });
-    undos.at(-1).file.focus();
+  const old = slot($('#slots'), 'old', 'Before the update', true), now = slot($('#slots'), 'new', 'After the update', true);
+  const undos = [], used = s => s.file.files[0] || s.text.value.trim();
+  const addUndo = () => {
+    const i = undos.length + 1, name = el('input', { type: 'text', id: `name${i}`, placeholder: 'the prompt' }), group = el('div', { className: 'slots' });
+    $('#undos').append(el('div', { className: 'field' }, el('label', { htmlFor: name.id, textContent: 'What did you put back?' }), name), group);
+    undos.push({ ...slot(group, `undo${i}`, 'Answers with that part put back'), name });
   };
-  $('#link').onclick = e => copy(e.target, location.href.split('#')[0]);
+  addUndo();
+  const again = slot($('#luck'), 'again', 'Optional: the new version, run again with no change. This shows what is only chance.');
+  $('#add').onclick = () => { addUndo(); undos.at(-1).name.focus(); };
 
   function clearErrors() {
-    for (const s of document.querySelectorAll('.slot')) { s.classList.remove('bad'); s.querySelector('.err').replaceChildren(); s.querySelector('input').removeAttribute('aria-invalid'); }
+    for (const s of document.querySelectorAll('.slot')) { s.classList.remove('bad'); s.querySelector('.err').replaceChildren(); s.querySelector('textarea').removeAttribute('aria-invalid'); }
   }
-  function slotError(input, ...what) {
-    const box = input.parentElement;
-    box.classList.add('bad'); input.setAttribute('aria-invalid', 'true'); box.querySelector('.err').replaceChildren(...what);
-    status(what[0]); input.focus();
-  }
-
-  // Python (about 6 MB) and the 5 example logs: once, so that both buttons work offline after it
-  async function load(button) {
-    $('#failed').hidden = true; $(button.id === 'live' ? '#status' : '#status2').after($('#failed'));
-    const was = button.textContent;
-    if (!example) { button.textContent = 'Loading Python, 6 MB. Only once.'; status(button.textContent); }
-    try {
-      engine ??= await import('./try-engine.js');
-      await engine.start();
-      example ??= Object.fromEntries(await Promise.all(['old.jsonl', 'new.jsonl', 'again.jsonl', 'undo_search.jsonl', 'undo_instructions.jsonl', 'key.json'].map(async n => {
-        const res = await fetch('example/' + n);
-        if (!res.ok) throw new Error(n);
-        return [n.split('.')[0], await res.text()];
-      })));
-    } finally { button.textContent = was; }
-    status('');
+  function slotError(s, ...what) {
+    s.box.classList.add('bad'); s.text.setAttribute('aria-invalid', 'true'); s.box.querySelector('.err').replaceChildren(...what);
+    status(what[0]); (s.file.files[0] ? s.file : s.text).focus();
+    if (s === old || s === now) hideResult(); // no old verdict next to an error
   }
 
-  let again_ = null; // what "Try again" does
-  async function work(button, job) {
-    const buttons = [...document.querySelectorAll('#live, #run, #mine, #ticks input')];
-    again_ = () => work(button, job);
-    clearErrors();
-    for (const b of buttons) b.disabled = true;
-    try { await load(button); await job(button); }
-    catch (e) { failed(e); }
-    finally { for (const b of buttons) b.disabled = false; }
-    const h = $('#verdict h2');
-    if (last === 'focus') { h.focus(); h.scrollIntoView({ block: 'center' }); }
-    last = undefined;
+  // -> text or File that the engine reads. Agent logs go through as they are.
+  async function logOf(s) {
+    const f = s.file.files[0], start = f ? await f.slice(0, 65536).text() : s.text.value;
+    if (f?.size > 50e6) throw new Error('This file is too large for the page. Use the command.');
+    if (/\.xlsx?$/i.test(f?.name) || start.startsWith('PK')) throw new Error('This is an Excel file. Save it as CSV first.');
+    if (/^\s*\{/.test(start.replace(/^\uFEFF/, '')) && /"tool"\s*:/.test(start)) return f ?? start;
+    if (/"steps"\s*:/.test(start) && /"result"\s*:/.test(start)) throw new Error('This is a fingerprint file. Use it with the command, next to unsaid.salt.');
+    if (/"messages"\s*:/.test(start)) throw new Error('This is a chat message log. Give 1 line for each job: job, answer.');
+    if (start.includes('\0')) throw new Error('This is not a text file. Use CSV or JSONL.');
+    return toLog(f ? await f.text() : start);
   }
-  $('#retry').onclick = () => again_?.();
-
-  function failed(e) {
-    const m = e.message;
-    if (!example || m.startsWith('Cannot load') || m.includes('worker stopped')) {
-      status('Python did not load. Check your network, or use the command.'); $('#failed').hidden = false; return;
-    }
-    const at = m.match(/^(old|new|again|undo) log(?: (\d+))?/);
-    const input = at && { old, new: now, again, undo: undos.filter(u => u.file.files[0])[at[2] - 1]?.file }[at[1]];
-    if (!input) return status(m.includes('no job in common') ? 'The 2 logs have no job in common. Use the same job names in both.' : m);
-    const name = input.files[0].name, bad = m.match(/got: (.*) \(line (\d+)\)$/s);
-    if (bad && bad[1].includes('"result"') && bad[1].includes('"steps"')) return slotError(input, 'This is a fingerprint file. Use it with the command, next to unsaid.salt.');
-    if (bad) return slotError(input, `${name}, line ${bad[2]} is not in the log format.`, el('code', { textContent: bad[1] }), bad[1].includes('"messages"') ? 'This is a chat message log. Write 1 line for each tool call:' : 'Correct lines:',
-      el('code', { textContent: '{"job": "J001", "tool": "find", "args": ["notice"], "out": "..."}' }), el('code', { textContent: '{"job": "J001", "tool": "answer", "args": ["yes"]}' }));
-    if (m.includes('no line with tool')) return slotError(input, `${name} has no line with the tool answer. Each job must end with one.`);
-    slotError(input, m.replace(at[0], name));
-  }
-
-  $('#mine').onclick = () => {
-    $('#own h2').scrollIntoView(); $('#own h2').focus({ preventScroll: true });
-    if (!example) work($('#mine'), async () => {});
-  };
-
-  $('#live').onclick = () => work($('#live'), async button => {
-    button.textContent = 'Comparing'; status('Comparing');
-    const t = performance.now(), x = example;
-    const r = await engine.check({ old: x.old, new: x.new, again: [x.again], key: x.key, undo: [{ name: 'search', text: x.undo_search }, { name: 'instructions', text: x.undo_instructions }] });
-    button.textContent = 'Run it live';
-    $('#line').textContent = line; $('#ask').hidden = true; actions = [];
-    show(r); last = 'focus';
-    const sec = (performance.now() - t) / 1000;
-    status(`Same result, computed on your device in ${sec < .1 ? 'less than 0.1' : sec.toFixed(1)} seconds.`);
-  });
 
   async function compare() {
-    const file = input => input.files[0], used = undos.filter(u => file(u.file));
-    for (const input of [old, now]) if (!file(input)) return slotError(input, 'Choose a log here.');
-    for (const input of [old, now, again, ...used.map(u => u.file)]) if (file(input)?.size > 50e6) return slotError(input, 'This file is too large for the page. Use the command.');
-    const called = u => u.name.value.trim().replace(/^the\s+/i, ''), nameless = used.find(u => !called(u));
-    if (nameless) { slotError(nameless.file, 'What did you take back? Write its name.'); nameless.name.focus(); return; }
+    const step2 = !$('#step2').hidden, tests = step2 ? undos.filter(used) : [], luck = step2 && used(again) ? [again] : []; // hidden boxes never count
+    const lists = [old, now, ...tests, ...luck], logs = new Map();
+    for (const s of [old, now]) if (!used(s)) return slotError(s, `Add the answers from ${s === old ? 'before' : 'after'} the update.`);
+    for (const s of lists) { try { logs.set(s, await logOf(s)); } catch (e) { return slotError(s, e.message); } }
+    const called = u => u.name.value.trim(), nameless = tests.find(u => !called(u));
+    if (nameless) { slotError(nameless, 'What did you put back? Write its name.'); nameless.name.focus(); return; }
+    if (!ready) status('Loading the checker, 6 MB. Only once.');
+    await load();
     status('Comparing');
-    const r = await engine.check({ old: file(old), new: file(now), again: file(again) ? [file(again)] : [], actions,
-      undo: used.map(u => ({ name: called(u), text: file(u.file) })) });
-    $('#line').textContent = `Your logs: ${r.jobs} jobs, compared on this device.`;
-    show(r); status('');
+    let r;
+    try { r = await engine.check({ old: logs.get(old), new: logs.get(now), again: luck.map(s => logs.get(s)), actions, undo: tests.map(u => ({ name: called(u), text: logs.get(u) })) }); }
+    catch (e) { return failed(e, tests); }
+    show(r);
+    $('#line').textContent = filled ? `Example, compared on your device: ${r.jobs} jobs.` : `Your result: ${r.jobs} jobs, compared on this device.`;
+    $('#result').hidden = false;
+    $('#step2').hidden = !r.changed || r.changed < 3;
+    if (r.changed && r.changed < 3) $('#verdict').append(p('Too few answers changed to find the cause. Use more jobs.'));
+    else if (r.changed && !tests.length) $('#verdict').append(el('p', {}, el('a', { href: '#step2', textContent: 'Next: find the change that did it', style: 'color:inherit' })));
+    const names = (await engine.tools(logs.get(old))).tools.concat((await engine.tools(logs.get(now))).tools).filter((n, i, all) => all.indexOf(n) === i).sort();
+    $('#ask').hidden = !names.length;
+    $('#ticks').replaceChildren(...names.map(name => el('label', { className: 'tick' }, el('input', { type: 'checkbox', value: name, checked: actions.includes(name), onchange: tick }), name)));
+    if (names.length && !actions.length) $('#verdict').append(p('Actions are not compared yet. Tick the tools that change something.')); // a wrong refund with the same answer must not look like a pass
+    status('');
     return r;
   }
 
-  $('#form').onsubmit = e => {
+  function failed(e, tests) {
+    const m = e.message, at = m.match(/^(old|new|again|undo) log(?: (\d+))?/), s = at && { old, new: now, again, undo: tests[at[2] - 1] }[at[1]];
+    if (m.includes('no job in common')) return slotError(now, 'The 2 lists have no job in common. Use the same job names.');
+    if (m.startsWith('Cannot load') || m.includes('worker stopped')) throw e;
+    if (!s) return status(m);
+    const name = s.file.files[0]?.name ?? 'This list', bad = m.match(/got: (.*) \(line (\d+)\)$/s);
+    if (bad) return slotError(s, `${name}, line ${bad[2]} is not in the log format.`, el('code', { textContent: bad[1] }));
+    if (m.includes('no line with tool')) return slotError(s, `${name} has no line with the tool answer. Each job must end with one.`);
+    slotError(s, m.replace(at[0], name));
+  }
+
+  // 1 run at a time. The button stays active, so that a tap is never lost while Python loads.
+  async function work(button, focus = true) {
+    if (busy) return;
+    busy = true; again_ = () => work(button, focus);
+    const was = button.textContent; button.textContent = 'Comparing'; clearErrors(); $('#failed').hidden = true;
+    try {
+      const r = await compare();
+      if (r && focus) { const h = $('#verdict h2'); h.focus({ preventScroll: true }); $('#result').scrollIntoView(); }
+      return r;
+    } catch { status('The checker did not load. Check your network, or use the command.'); $('#failed').hidden = false; }
+    finally { busy = false; button.textContent = was; }
+  }
+  $('#retry').onclick = () => again_();
+  $('#form').onsubmit = e => { e.preventDefault(); work($('#run')); };
+  $('#form2').onsubmit = e => {
     e.preventDefault();
-    work($('#run'), async button => {
-      button.textContent = 'Comparing';
-      try {
-        if (!await compare()) return;
-        last = 'focus';
-        const names = [...new Set([...(await engine.tools(old.files[0])).tools, ...(await engine.tools(now.files[0])).tools])].sort();
-        $('#ask').hidden = !names.length;
-        $('#ticks').replaceChildren(...names.map(name => el('label', { className: 'tick' }, el('input', { type: 'checkbox', value: name, checked: actions.includes(name), onchange: tick }), name)));
-        unticked();
-      } finally { button.textContent = 'Compare'; }
-    });
+    if (!undos.some(used)) { clearErrors(); return slotError(undos[0], 'Add the answers with that part put back.'); }
+    work($('#test'));
   };
-  function unticked() { // a wrong refund with the same answer must not look like a pass
-    if ($('#ticks input') && !actions.length) $('#verdict').append(p('Actions are not compared yet. Tick the tools that change something.'));
-  }
-  function tick(e) {
-    const box = e.target;
+  async function tick(e) {
+    const name = e.target.value;
     actions = [...document.querySelectorAll('#ticks input:checked')].map(i => i.value);
-    work($('#run'), async () => { if (await compare()) { unticked(); status($('#verdict h2').textContent); } }).then(() => box.focus({ preventScroll: true }));
+    const r = await work($('#run'), false);
+    if (r) { status($('#verdict h2').textContent); [...document.querySelectorAll('#ticks input')].find(i => i.value === name)?.focus({ preventScroll: true }); }
   }
+
+  // the recorded result at once, and its lists in the boxes: Compare then runs them for real
+  $('#example').onclick = async () => {
+    clearErrors(); actions = [];
+    show(EXAMPLE); $('#ask').hidden = $('#step2').hidden = true; $('#result').hidden = false;
+    $('#line').textContent = 'Example: a legal AI answered 60 questions about contracts. Then it got 2 changes: a cheaper search tool, and the instruction “be quick”. “silent” means that the contract does not say.';
+    $('#result').scrollIntoView(); $('#verdict h2').focus({ preventScroll: true });
+    try {
+      const get = async n => { const res = await fetch(`example/${n}.csv`); if (!res.ok) throw new Error(n); return (await res.text()).trim(); };
+      const lists = await Promise.all(['old', 'new', 'undo_instructions', 'again'].map(get));
+      [old, now, undos[0], again].forEach((s, i) => { s.file.value = ''; s.text.value = lists[i]; });
+      undos[0].name.value = 'instructions'; filled = true;
+    } catch { /* the result is there without the lists */ }
+  };
+  document.addEventListener('input', e => { // own answers replace the example, also in step 2
+    if (!filled || !e.target.closest('#form')) return;
+    filled = false; for (const s of [undos[0], again]) s.text.value = ''; undos[0].name.value = '';
+  });
 }
 </script>
 </body>
