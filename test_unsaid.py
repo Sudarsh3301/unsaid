@@ -107,4 +107,12 @@ evil = "</script><script>alert(1)</script><!--"; unsaid.ACTIONS.add("refund"); r
 f = log(); html(r, f); raw = open(f, encoding="utf-8").read()
 assert evil not in raw and raw.count("</script>") == 2 and page(f)["answers"]["T0"]["new"]["actions"] == [f'refund ["{evil}"]'] and page(f)["report"]
 assert "SAME-CLIENT-TEXT" not in raw and not any(x in raw for x in ('<link', 'googleapis', 'type="file"', '<form', 'connect-src'))
+# 3 traps that looked like an all-clear: a typo in --actions, a verdict with no luck check, and free text as the answer
+import subprocess, sys
+def cli(*args): return subprocess.run([sys.executable, "unsaid.py", *args], capture_output=True, text=True, encoding="utf-8").stdout
+assert "no log line has the tool refnd" in cli("--old", money("10"), "--new", money("999"), "--actions", "refnd")
+undone = ("--old", E2 + "old.jsonl", "--new", E2 + "new.jsonl", "--undo", f"instructions={E2}undo_instructions.jsonl")
+assert "Not tested against luck" in cli(*undone) and "Not tested against luck" not in cli(*undone, "--again", E2 + "again.jsonl")
+prose = lambda v: log(*(say(f"T{n}", [f"Version {v} explains job {n} in its own words"]) for n in range(12)))
+assert "End each job with a short label" in cli("--old", prose(1), "--new", prose(2))
 print("ok")

@@ -1,4 +1,4 @@
-![Unsaid: 60 jobs, not 60 answers. 15 of 60 answers changed after an update, with 0 errors and 0 complaints.](docs/cover.png)
+![Unsaid: 15 answers changed, and the obvious suspect was innocent. 60 jobs, not 60 answers: the 24/7 QA department for companies that ship AI products.](docs/cover.png)
 
 # Unsaid
 
@@ -30,7 +30,7 @@ The old version says yes, clause 36. The new version says that the NDA does not 
 
 ![One of 15 changed answers. The old version found the duty to give notice in clause 36. The new version says that the NDA does not say.](docs/changed-answers.png)
 
-Unsaid compared 60 jobs and found 15 changed answers. 13 of them are 1 problem: the AI stopped its search too early.
+Unsaid compared 60 jobs and found 15 changed answers: 12 real breaks, 2 fixes, and 1 that was wrong both times. 13 of them are 1 problem: the AI stopped its search too early.
 
 The cheap tool was the obvious suspect. We took it back: still 23 wrong answers, and the AI still made only 4.3 tool calls per job. The tool was innocent. Then we took back "be quick": 16 wrong answers, and 9.4 tool calls per job, almost the 9.7 from before the update. **That was the cause.**
 
@@ -70,10 +70,10 @@ The engine only asks if 2 runs ended the same way. A salted hash can answer that
 
 ```bash
 python unsaid.py --old old.jsonl --fingerprint old.prints   # then delete old.jsonl
-python unsaid.py --old old.prints --new new.jsonl --undo "prompt=undo_prompt.jsonl"
+python unsaid.py --old old.prints --new new.jsonl --again new2.jsonl --undo "prompt=undo_prompt.jsonl"
 ```
 
-222 KB of logs become 5 KB of salted hashes and step counts. The verdict is the same with and without the logs, and [the test](test_unsaid.py) checks this. Jev is optional: it sends text to an API, so leave it off for client data.
+222 KB of logs become 7 KB of salted hashes and step counts. The verdict is the same with and without the logs, and [the test](test_unsaid.py) checks this. Jev is optional: it sends text to an API, so leave it off for client data.
 
 ## 60 jobs, not 60 answers
 
@@ -105,6 +105,10 @@ A customer complains? Add 1 job of that type. The set grows with your product.
 
 **Why not an AI judge?** It gives an opinion on what your AI said, and a wrong answer can sound right. Unsaid compares what your AI did, takes back 1 change, and checks if the old answers return.
 
+## Where is the AI?
+
+Claude Code finds your last change, builds the test and runs it. The verdict uses no AI, on purpose: it is the same each time, it costs $0, and no model grades another model.
+
 ## The engine: 14 signals, no words
 
 A strong model reads what your AI *said*. Unsaid looks at what it *did*. It compares each run with other runs of the same job, from your old versions or from repeats, and measures 14 differences. Did the others end the same way? What did most of them change that this one did not?
@@ -115,7 +119,7 @@ A real run. The agent fixed 3 things and stopped, with no error. All 6 other run
 
 ![The engine: logs, fingerprints, compare with 6 other runs, 14 signals, risk, your team. The answers of the team teach the 14 signals.](docs/engine.png)
 
-**It never sees a word, a tool name or your product.** It works on day 1 with no labels, and each run that your team confirms makes it sharper.
+**It never sees a word, a tool name or your product.** On day 1 it needs no labels: it ranks each run by how differently it ended from the others. After 200 confirmed runs, a small model on the 14 signals takes over.
 
 | Precision on the top 10%, in % | Base rate | **Day 1, no labels** | **After 200 confirmed runs** | All runs confirmed |
 |---|---|---|---|---|
@@ -128,9 +132,9 @@ A real run. The agent fixed 3 things and stopped, with no error. All 6 other run
 Any team that ships an AI product and changes a prompt, a tool or a model.
 
 - **The gap:** 87% of AI teams run evals. Only 12% are very confident that they can catch a quality drop in production ([LangChain](https://langchain.com/state-of-agent-engineering), 1,106 people, 2026).
-- **The size:** 130,000 developers use 1 open-source eval tool each month ([Promptfoo](https://promptfoo.dev/blog/promptfoo-joining-openai), March 2026).
+- **The size, our estimate: $54M a year.** 50,000 companies use 1 LLM monitoring tool, by its own count ([Langfuse](https://langfuse.com/handbook/chapters/customers.md)). If 36% of them are not confident either, as in the LangChain survey, that is 18,000 companies. At a [list price of $249 a month](https://www.braintrust.dev/pricing) for a tool of this kind, it is $54M.
 - **The money:** Gartner expects half of all GenAI deployments to invest in LLM observability by 2028, up from 15% in 2026 ([release](https://prwire.com.au/pr/127706/gartner-predicts-explainable-ai-will-drive-llm-observability-investments-to-50-for-secure-genai-deployment-by-2028)). Braintrust raised [$80M](https://www.braintrust.dev/blog/announcing-series-b) in February 2026.
-- **The start:** legal AI, where a wrong answer costs most and logs often cannot stay. 1 tracker lists [197 startups](https://newmarketpitch.com/blogs/news/legal-ai-top-startups-fundraising).
+- **The start:** legal AI, where a wrong answer costs most and logs often cannot stay. 1 tracker lists [197 startups, past and present](https://newmarketpitch.com/blogs/news/legal-ai-top-startups-fundraising).
 
 The engineer who must explain the change uses it. The head of engineering buys it.
 
@@ -190,7 +194,7 @@ python adapters/harbor.py jobs/new new
 python unsaid.py --old old.1.jsonl --new new.1.jsonl --again new.2.jsonl --undo "prompt=undo.1.jsonl"
 ```
 
-**From [irys-stateful-swarms](https://github.com/dl1683/irys-stateful-swarms).** See which legal checks broke between 2 scored runs, and which setting did it. Use a new results folder for each setting, and the same judge. We tested it on the public scores of that repo:
+**From [irys-stateful-swarms](https://github.com/dl1683/irys-stateful-swarms).** See which legal checks broke between 2 scored runs, and which setting did it. Use a new results folder for each setting, and the same judge. We tested it on the public scores of that repo, and opened [a pull request](https://github.com/dl1683/irys-stateful-swarms/pull/65) that adds this check to it:
 
 ```bash
 python adapters/swarms.py results/base results/new --again results/new2 --undo "web search=results/no_search"
@@ -206,11 +210,13 @@ A setup is a short list of what your product runs with: `{"model": "...", "promp
 
 The tool ranks the changed answers with the engine, highest risk first. Did another model do the same jobs? Add its log with `--also other.jsonl`, and the ranking gets better. One line for each tool call: `{"job": "J001", "tool": "find", "args": ["notice"], "out": "..."}`. A tool call that failed has `"error": true`. The line with the tool `answer` holds the final answer as a short label, such as yes, no or a category.
 
+**Did you run it on your own logs?** [Tell me what broke, or where you got stuck](https://github.com/Sudarsh3301/unsaid/issues/new?title=I+ran+it+on+my+logs). Do not paste client data.
+
 ## Data and next steps
 
 The demo uses recorded runs: our own small legal agent on 60 public NDAs (we ran the new version 4 times: 22, 24, 17 and 25 wrong, and the story uses the second pass), and public runs of phone support and coding agents. Next: free-text answers.
 
-Every test: [Jev and Unsaid](phone/results/E18.md), [the engine](phone/results/E17.md), [versions](phone/results/E16.md), [single runs](phone/results/E15.md), [all results](phone/results). Run them yourself: [engine](engine/bench.py), [phone](phone/README.md), [versions](versions/README.md).
+Every test: [Jev and Unsaid](phone/results/E18.md), [the engine](phone/results/E17.md), [versions](phone/results/E16.md), [single runs](phone/results/E15.md), [all results](phone/results). Run them yourself (first download the data, see [phone](phone/README.md)): [engine](engine/bench.py), [versions](versions/README.md).
 
 ## Licence
 
