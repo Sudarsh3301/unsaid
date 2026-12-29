@@ -52,7 +52,7 @@ We tried every pair of our 4 recorded passes: 12 of 12 point to the instructions
 | Statistical test (McNemar) | 78% / 0% | 24% / 3.0% |
 | **Unsaid** | **91% / 0%** | **74% / 0.7%** |
 
-The rest is "not clear yet". [Every number, and the limits](phone/results/E24.md).
+The rest is "not clear yet". [Results and limits](phone/results/E24.md).
 
 ![Wrong answers out of 60: before 14, after 24, undo the search tool 23, undo the instructions 16.](docs/cause.png)
 
