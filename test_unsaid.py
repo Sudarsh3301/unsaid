@@ -68,7 +68,18 @@ def two(blocked):
     for n, s in ("old", {"a": 0, "b": 0}), ("new", {"a": 1, "b": 1}): json.dump(s, open(p(n + ".json"), "w")); subprocess.run([sys.executable, f, p(n + ".json"), p(n + ".jsonl")], check=True)
     again, found = experiments(p("old.json"), p("new.json"), f"{me} {shlex.quote(f)} {{setup}} {{out}}", box()); return check(p("old.jsonl"), p("new.jsonl"), found, again=again)
 r = two("a and b and i < 6"); assert (r["guilty"], r["together"]) == (None, ["a", "b"])
+# the report shows the 4 cases for the same jobs: neither change, only A, only B, both
+import contextlib, io
+from unsaid import report
+def cases(r):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out): report(r)
+    text = out.getvalue(); assert "the 4 cases" in text
+    return {" ".join(t[:-3]): t[-3:] for t in (l.split() for l in text.splitlines() if l.startswith("  ") and l.split() and l.split()[0] in ("neither", "only", "both"))}
+assert cases(r) == {"neither change": ["0", "-", "1.0"], "only a": ["0", "-", "1"], "only b": ["0", "-", "1"], "both": ["6", "-", "1.0"]}
+assert "only search tool" in cases(got[1]) and len(cases(got[1])) == 4                                             # with a key, "wrong" is filled too
 r = two("(a and i < 3) or (b and 3 <= i < 6)"); assert (r["guilty"], r["together"]) == (None, None)
+assert cases(r) == {"neither change": ["0", "-", "1.0"], "only a": ["3", "-", "1"], "only b": ["3", "-", "1"], "both": ["6", "-", "1.0"]}
 assert all(r["together"] is None for r in all_)                                                                    # the 12 recorded tries: no false pair
 # after an alarm, watch mode starts the tests by itself, 1 time, with every job in the log
 calls = []; watch(R + "before.jsonl", R + "after_2.jsonl", wait=0, find=calls.append); assert len(calls) == 1 and len({json.loads(x)["job"] for x in calls[0]}) == 60
@@ -83,7 +94,6 @@ f = log(); fingerprint(o, f, S); assert "10" not in [x["did"] for x in map(json.
 assert sorted(map(len, watch(o, n, wait=0)[1].values())) == [1, 3]; unsaid.ACTIONS.clear()
 # learning: 14 numbers for each confirmed run, no text. The ranking uses them from 200 on
 home = os.getcwd(); old, new = (os.path.abspath(R + x) for x in ("before.jsonl", "after_2.jsonl")); os.chdir(box())
-assert check(log(say(1, ["a"])), log(say("1", ["b"])), [])["changed"] == 1                                        # a job can have a number as its name
 r = check(old, new, []); unsaid.confirm(r, ["J003"], ["J005"]); raw = open(unsaid.LEARNED).read(); assert "J003" not in raw and len(json.loads(raw.split("\n")[0])["signals"]) == 14 and unsaid.ranker() is risk
 try: import sklearn
 except ImportError: print("scikit-learn is missing: the learned ranking is not tested")
@@ -95,16 +105,4 @@ def noise(repeats):
     g = random.Random(1); one = lambda: log(*(say(str(j), ["no" if g.random() < .2 else "yes"]) for j in range(20))); many = lambda: [one() for _ in range(repeats)]
     return sum(check(one(), one(), [(n, many()) for n in "abc"], again=many())["guilty"] is not None for _ in range(100))
 assert noise(1) < 5 and noise(3) == 0
-# the page: view() has the changed jobs only, and --html is 1 file that no log text can break
-import re
-from unsaid import html, view
-page = lambda path: json.loads(re.search(r'(?s)<script id="data" type="application/json">(.*?)</script>', open(path, encoding="utf-8").read())[1])
-E2 = "docs/example/"; example = view(check(E2 + "old.jsonl", E2 + "new.jsonl", [(n, E2 + f"undo_{n}.jsonl") for n in ("search", "instructions")], key, again=E2 + "again.jsonl"))
-assert page("docs/try.html") == json.loads(json.dumps(example)), "docs/try.html holds an old example result"
-assert (example["changed"], example["guilty"], len(example["answers"]), len(example["risk"])) == (15, "instructions", 15, 15)
-def money(amount): return log(dict(job="T0", tool="refund", args=[amount]), say("T0", ["done"]), say("T1", ["SAME-CLIENT-TEXT"]))
-evil = "</script><script>alert(1)</script><!--"; unsaid.ACTIONS.add("refund"); r = check(money("10"), money(evil), []); unsaid.ACTIONS.clear()
-f = log(); html(r, f); raw = open(f, encoding="utf-8").read()
-assert evil not in raw and raw.count("</script>") == 2 and page(f)["answers"]["T0"]["new"]["actions"] == [f'refund ["{evil}"]'] and page(f)["report"]
-assert "SAME-CLIENT-TEXT" not in raw and not any(x in raw for x in ('<link', 'googleapis', 'type="file"', '<form', 'connect-src'))
 print("ok")

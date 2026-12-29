@@ -3,7 +3,7 @@
   python unsaid.py --demo
   python unsaid.py --old old.jsonl --new new.jsonl --setup old.json new.json --run "python agent.py {setup} {out}"
                                                                 finds the suspects and tests each one. With --watch in place of --new: by itself, after an alarm
-  python unsaid.py --old old.jsonl --new new.jsonl --undo "search tool=undo1.jsonl" --undo "instructions=undo2.jsonl" [--key key.json] [--save lessons.json] [--html report.html]
+  python unsaid.py --old old.jsonl --new new.jsonl --undo "search tool=undo1.jsonl" --undo "instructions=undo2.jsonl" [--key key.json] [--save lessons.json]
   python unsaid.py --old old.jsonl --watch live.jsonl           24/7: reviews each run in the moment that it finishes
   python unsaid.py --old old.jsonl --new new.jsonl --wrong J003,J004 --right J005    your team confirms: after 200 confirmed runs it ranks with what it learned
   python unsaid.py --old old.jsonl --fingerprint old.prints     then delete old.jsonl, and use --old old.prints at the next update
@@ -14,7 +14,7 @@ A log has one line for each tool call: {"job": "J001", "tool": "find", "args": [
 Add --also other.jsonl for the same jobs done by another agent or model: the ranking gets better.
 A setup is a JSON list of what your product runs with: {"prompt": "v2.md", "model": "..."}. No keys or passwords in it. Run the command where your tools cannot reach real customers.
 An undo log is the new version with one change taken back. No answer key is needed. With a key, wrong answers are counted too."""
-import argparse, atexit, collections, hashlib, json, os, re, secrets, shlex, shutil, subprocess, sys, tempfile, time
+import argparse, atexit, collections, hashlib, json, os, secrets, shlex, shutil, subprocess, sys, tempfile, time
 from engine.engine import learn, risk, signals
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -27,7 +27,7 @@ class Runs:
     """Takes log lines. A finished job = [answer, clause, note, what it did, errors]"""
     def __init__(self): self.did, self.errors, self.calls, self.tools = collections.defaultdict(list), collections.Counter(), collections.Counter(), set()
     def add(self, line):  # -> job, answer or None
-        x = json.loads(line); j, tool, args = str(x["job"]), x["tool"], x.get("args", [])
+        x = json.loads(line); j, tool, args = x["job"], x["tool"], x.get("args", [])
         if tool == "answer" and not isinstance(args, list): raise TypeError
         self.calls[j] += 1; self.errors[j] += bool(x.get("error"))
         if tool == "answer": return j, [text(v) for v in [*args, "", "", ""][:3]]
@@ -175,6 +175,11 @@ def report(r):
     if r["undo"]: print()
     if r["luck"] is not None: print(f"Change nothing, run again: {r['luck']} of {r['changed']} {what} come back by luck")
     for u in r["undo"]: print(f"Undo {u['change']}: {u['came_back']} of {r['changed']} {what} come back" + (f", {u['wrong']} wrong" if u["wrong"] is not None else "") + f", {u['calls']} tool calls for each job" + (f". Warning: {u['missing']} jobs are missing in this log" if u["missing"] else ""))
+    if len(r["undo"]) == 2:  # 2 suspects: the 4 cases for the same jobs, from the runs already made
+        (ua, ub), cell = r["undo"], lambda v: "-" if v is None else str(v)
+        rows = [("neither change", 0, r["wrong"][0], r["calls"][0]), (f"only {ua['change']}", r["changed"] - ub["came_back"], ub["wrong"], ub["calls"]), (f"only {ub['change']}", r["changed"] - ua["came_back"], ua["wrong"], ua["calls"]), ("both", r["changed"], r["wrong"][1], r["calls"][1])]
+        print(f"\nThe same {r['jobs']} jobs, the 4 cases (changed {what}, wrong, tool calls for each job):\n  {'case':<16} {'changed':>8} {'wrong':>6} {'calls':>7}")
+        for n, c, w, t in rows: print(f"  {n:<16} {cell(c):>8} {cell(w):>6} {cell(t):>7}")
     if r["undo"]: print(f"\nVerdict: {'take back the ' + r['guilty'] if r['guilty'] else ' and '.join(r['together']) + ' only fail together. Take back 1 of them, any one is enough' if r['together'] else 'not clear yet. Do not guess, run more test jobs or passes' + ('. Look first at the ' + r['hint'] + ': only this undo brings the tool calls back' if r['hint'] else '')}.")
 
 def lessons(r):
@@ -182,21 +187,9 @@ def lessons(r):
     O, W = r["answers"]; seen = collections.Counter(v for j in W if j in O for v in {O[j][0], W[j][0]}); seen.update({b: len(v) for b, v in r["groups"].items() if b.startswith(ACT)}); label = lambda v: v if seen[v] >= 3 else "other"
     return dict(jobs=r["jobs"], calls=r["calls"], changed=dict(collections.Counter(f"{label(O[j][0])} -> {label(b)}" for b, v in r["groups"].items() for j in v)), guilty=r["guilty"], undo=[{k: u[k] for k in ("change", "came_back")} for u in r["undo"]])
 
-def view(r):
-    """The result as plain JSON, for the page. Of the logs it has the changed jobs only"""
-    O, W = r["answers"]; side = lambda a: dict(answer=a[0], clause=a[1], note=a[2], actions=sorted(a[3]))
-    groups = [dict(now=say(b), jobs=sorted(js, key=lambda j: (-r["risk"][j], j))) for b, js in sorted(r["groups"].items(), key=lambda x: -len(x[1]))]; changed = [j for g in groups for j in g["jobs"]]
-    return dict({k: r[k] for k in ("jobs", "no_answer", "changed", "wrong", "calls", "undo", "luck", "guilty", "together", "hint")}, groups=groups, risk={j: r["risk"][j] for j in changed}, answers={j: dict(old=side(O[j]), new=side(W[j])) for j in changed})
-
-def html(r, out):
-    """docs/try.html with this result in it: 1 file that opens without a network"""
-    page = open(os.path.join(HERE, "docs", "try.html"), encoding="utf-8").read(); page = re.sub(r"(?s)<!--live-->.*?<!--/live-->\n?", "", page)
-    data = json.dumps(dict(view(r), report=time.strftime("%Y-%m-%d"))).replace("<", "\\u003c")   # no log text can close the script tag
-    with open(out, "w", encoding="utf-8") as f: f.write(re.sub(r'(?s)(<script id="data" type="application/json">).*?(</script>)', lambda m: m[1] + data + m[2], page))
-
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--old"); p.add_argument("--new"); p.add_argument("--undo", action="append", default=[], metavar="NAME=LOG"); p.add_argument("--also", action="append", default=[], metavar="LOG"); p.add_argument("--again", action="append", default=[], metavar="LOG"); p.add_argument("--key"); p.add_argument("--save"); p.add_argument("--html", metavar="REPORT"); p.add_argument("--actions", default="", metavar="TOOLS"); p.add_argument("--wrong", default="", metavar="JOBS"); p.add_argument("--right", default="", metavar="JOBS"); p.add_argument("--repeats", type=int, default=1, metavar="N"); p.add_argument("--setup", nargs=2, metavar=("OLD", "NEW")); p.add_argument("--run", metavar="COMMAND"); p.add_argument("--watch", metavar="LIVE_LOG"); p.add_argument("--fingerprint", metavar="OUT"); p.add_argument("--demo", action="store_true"); a = p.parse_args(); jobs = lambda v: [x.strip() for x in v.split(",") if x.strip()]; ACTIONS.update(jobs(a.actions))
+    p.add_argument("--old"); p.add_argument("--new"); p.add_argument("--undo", action="append", default=[], metavar="NAME=LOG"); p.add_argument("--also", action="append", default=[], metavar="LOG"); p.add_argument("--again", action="append", default=[], metavar="LOG"); p.add_argument("--key"); p.add_argument("--save"); p.add_argument("--actions", default="", metavar="TOOLS"); p.add_argument("--wrong", default="", metavar="JOBS"); p.add_argument("--right", default="", metavar="JOBS"); p.add_argument("--repeats", type=int, default=1, metavar="N"); p.add_argument("--setup", nargs=2, metavar=("OLD", "NEW")); p.add_argument("--run", metavar="COMMAND"); p.add_argument("--watch", metavar="LIVE_LOG"); p.add_argument("--fingerprint", metavar="OUT"); p.add_argument("--demo", action="store_true"); a = p.parse_args(); jobs = lambda v: [x.strip() for x in v.split(",") if x.strip()]; ACTIONS.update(jobs(a.actions))
     if a.demo:
         d = os.path.join(HERE, "nda_agent", "runs", "").replace("\\", "/"); a.old, a.new, a.key = d + "before.jsonl", d + "after_2.jsonl", HERE + "/nda_agent/key.json"; w = HERE.replace("\\", "/") + "/nda_agent/"; a.setup = [w + "old.json", w + "new.json"]; a.run = shlex.join([sys.executable.replace("\\", "/"), w + "replay.py", "{setup}", "{out}"]); print("Replay: recorded runs stand in for the agent.")
     if a.fingerprint and a.old: fingerprint(a.old, a.fingerprint, salt(new=True)); print(f"Saved {a.fingerprint}: salted hashes, tool names and step counts, no text. You can delete {a.old}. Keep unsaid.salt private."); sys.exit()
@@ -213,7 +206,6 @@ def main():
     r = check(a.old, a.new, undo, load(a.key) if a.key else None, salt() if a.old.endswith(".prints") else None, a.also, again); print(); report(r)
     if not (ACTIONS or a.demo): print("\nDoes one of your tools change something, such as a refund or an email? Add --actions NAME. Then a wrong action counts too.")
     if a.wrong or a.right: confirm(r, jobs(a.wrong), jobs(a.right))
-    if a.html: html(r, a.html); print(f"\nSaved the report: {a.html}\nThis file contains answers from your logs. Share it only with people who may read them.")
     if a.save: json.dump(lessons(r), open(a.save, "w", encoding="utf-8"), indent=1); print(f"\nSaved counts only: {a.save}")
 
 if __name__ == "__main__":
