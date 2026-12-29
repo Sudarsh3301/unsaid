@@ -190,6 +190,12 @@ python adapters/harbor.py jobs/new new
 python unsaid.py --old old.1.jsonl --new new.1.jsonl --again new.2.jsonl --undo "prompt=undo.1.jsonl"
 ```
 
+**From [irys-stateful-swarms](https://github.com/dl1683/irys-stateful-swarms).** See which legal checks broke between 2 scored runs, and which setting did it. Use a new results folder for each setting, and the same judge. We tested it on the public scores of that repo:
+
+```bash
+python adapters/swarms.py results/base results/new --again results/new2 --undo "web search=results/no_search"
+```
+
 **With your own agent.** It must end each job with a short answer: yes or no, a category, or "done". Name the tools that change something with `--actions refund,send_email`, and Unsaid compares those actions too. Free text is next. You write the 2 setup files and the command that runs your agent:
 
 ```bash
