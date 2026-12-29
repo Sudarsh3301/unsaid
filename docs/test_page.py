@@ -54,7 +54,7 @@ with sync_playwright() as p:
     c.set_offline(True)
     q.click("#test"); expect(q.locator("#undo1-err")).to_have_text("Add the answers with that part put back.")
     q.fill("#undo1-text", table(lambda i: "yes")); q.click("#test"); expect(q.locator("#undo1-err")).to_contain_text("Write its name")
-    q.fill("#name1", "prompt"); q.click("#test"); verdict(q, "The cause: prompt. Take that change back."); assert "Not tested against chance yet" in q.inner_text("#verdict")
+    q.fill("#name1", "prompt"); q.click("#test"); verdict(q, "The suspect: prompt."); assert "can still be chance" in q.inner_text("#verdict")
     q.fill("#again-text", table(lambda i: "no" if i < 6 else "yes")); q.click("#test"); expect(q.locator("#cause")).to_contain_text("0 of 6 came back"); verdict(q, "The cause: prompt. Take that change back."); fits(q)
     q.fill("#undo1-text", "J0"); q.click("#test"); expect(q.locator("#undo1-err")).to_contain_text("Line 1 needs a job and an answer: J0")
 
@@ -75,7 +75,7 @@ with sync_playwright() as p:
     verdict(q, "No answer changed in 4 jobs."); expect(q.locator("#verdict")).to_contain_text("Actions are not compared yet"); expect(q.locator("#ask")).to_be_visible(); fits(q)
     q.check("#ticks input[value=refund]"); verdict(q, "3 of 4 results changed.")
     assert EVIL.replace('"', '\\"') in q.inner_text("#groups") and q.evaluate("window.hacked === undefined && !document.querySelector('main img')"); fits(q)
-    expect(q.locator("#step2")).to_be_visible(); q.fill("#name1", "prompt"); q.set_input_files("#undo1", undo); q.fill("#again-text", ""); q.click("#test"); verdict(q, "The cause: prompt. Take that change back."); assert q.is_checked("#ticks input"); fits(q); c.close()
+    expect(q.locator("#step2")).to_be_visible(); q.fill("#name1", "prompt"); q.set_input_files("#undo1", undo); q.fill("#again-text", ""); q.click("#test"); verdict(q, "The suspect: prompt."); assert q.is_checked("#ticks input"); fits(q); c.close()
 
     # the written report: 1 file, no request, no picker
     report = os.path.join(tmp, "report.html"); subprocess.run([sys.executable, "unsaid.py", "--demo", "--html", report], cwd=ROOT, capture_output=True, check=True)

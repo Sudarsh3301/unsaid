@@ -106,6 +106,7 @@ const jobsNow = (n, label) => n === 1 ? `1 job now ${label.replace(/^(say|give)/
 function verdict(r) {
   const what = r.groups.some(g => g.now.startsWith('give ')) ? 'results' : 'answers';
   if (!r.changed) return `No answer changed in ${r.jobs} jobs.`;
+  if (r.guilty && r.luck === null) return `The suspect: ${r.guilty}.`; // phone/results/E24.md: without the repeat, half of the innocent changes look guilty
   if (r.guilty) return `The cause: ${r.guilty}. Take that change back.`;
   if (r.together) return `${r.together.join(' and ')} only fail together. Take back one of them.`;
   if (!r.undo.length) return `${r.changed} of ${r.jobs} ${what} changed.`;
@@ -113,12 +114,12 @@ function verdict(r) {
 }
 
 function show(r) {
-  const hit = new Set(r.guilty ? [r.guilty] : r.together ?? []), acts = r.groups.some(g => g.now.startsWith('give '));
+  const hit = new Set(r.luck === null ? [] : r.guilty ? [r.guilty] : r.together ?? []), acts = r.groups.some(g => g.now.startsWith('give '));
   const what = acts ? 'results' : 'answers', calls = Math.max(...r.calls) > 1; // 1 call for each job: a list of answers, not an agent log
   $('#verdict').className = 'verdict' + (hit.size && r.changed ? ' hot' : '');
   $('#verdict').replaceChildren(el('h2', { textContent: verdict(r), tabIndex: -1 }),
     ...[r.changed && !hit.size && r.hint && `Look first at the ${r.hint}. Only this undo brings the tool calls back.`,
-      r.changed && r.undo.length && r.luck === null && 'Not tested against chance yet. Run the new version again with no change, and add those answers.',
+      r.changed && r.undo.length && r.luck === null && 'This can still be chance. Run the new version again with no change, and add those answers.',
       r.text?.includes('often free text') && 'Most answers only have different words. Unsaid needs short answers, such as yes or no.',
       r.no_answer.length && `No answer in the new version: ${r.no_answer.join(', ')}.`].filter(Boolean).map(t => p(t)));
   const num = (v, label) => el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: v }));
@@ -249,7 +250,7 @@ function live() {
     undos.push({ ...slot(group, `undo${i}`, 'Answers with that part put back'), name });
   };
   addUndo();
-  const again = slot($('#luck'), 'again', 'Optional: the new version, run again with no change. This shows what is only chance.');
+  const again = slot($('#luck'), 'again', 'The new version, run again with no change. Without it, the result can be chance.');
   $('#add').onclick = () => { addUndo(); undos.at(-1).name.focus(); };
 
   function clearErrors() {
