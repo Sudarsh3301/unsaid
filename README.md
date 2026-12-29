@@ -44,7 +44,15 @@ Is it luck? Unsaid also runs the new version again and changes nothing. A change
 
 We tried every pair of our 4 recorded passes: 12 of 12 point to the instructions, 6 with a clear verdict and 6 with "not clear yet, look here first". It blamed the wrong change 0 times. [Test](phone/results/E22.md).
 
-**Also on agents that we did not build.** SkillsBench has public runs of 6 agents with and without a skill. When the skill was removed, Unsaid named it in 192 of 216 tests, said "not clear yet" in 24, and never blamed the innocent change. [Test](phone/results/E24.md).
+**Also on agents that we did not build.** The public SkillsBench leaderboard has runs of 15 agents with and without a skill, such as Claude Code, Codex and Gemini CLI. We gave each method the real change and an innocent one:
+
+| Method | Skill removed: right / wrong | Model swapped: right / wrong |
+|---|---|---|
+| Compare pass rates | 96% / 3.3% | 74% / 17.9% |
+| Statistical test (McNemar) | 78% / 0% | 24% / 3.0% |
+| **Unsaid** | **91% / 0%** | **74% / 0.7%** |
+
+The rest is "not clear yet". [Every number, and the limits](phone/results/E24.md).
 
 ![Wrong answers out of 60: before 14, after 24, undo the search tool 23, undo the instructions 16.](docs/cause.png)
 

@@ -1,64 +1,79 @@
-"""SkillsBench (benchflow, Apache-2.0): does Unsaid blame the right change on public agent runs?
-  python phone/skillsbench.py          downloads 1 table (3 MB), needs no API key. The answer of a job is the verifier: pass or fail.
-Design, fixed before the first run:
-  A  1 real change (skill removed, or model swapped) + 1 fake change (a repeat of the new version). Wrong = the fake one gets the blame
-  B  no change: old, new and both undos are repeats of the same version. Wrong = any blame
-  C  2 real changes: model and skill. Unsaid sees 1 trial of each. Judge = the other 2 trials: which undo comes nearer to the old pass rate
-"""
-import collections, csv, io, itertools, json, os, sys, tempfile, urllib.request
+"""Does Unsaid blame the right change on public agent runs? SkillsBench (BenchFlow, Apache-2.0). Results: results/E24.md
+  python phone/skillsbench.py       downloads 3 tables (7 MB) to a temporary folder, needs no API key. The answer of a job is the verifier: pass or fail.
+First set: 22 agents of June 2026. Second set: other leaderboard entries, first opened after the design and the results of the first set were fixed.
+  A  1 real change (the skill removed, or the model swapped) + 1 innocent change (a repeat of the new version). Wrong = the innocent one gets blame
+  B  nothing changed and no repeat run. Wrong = any blame
+  C  2 real changes, model and skill. Each method sees 1 trial. The judge is the other 2: which undo comes nearer to the old pass count
+  D  the real cause is not a suspect: only the innocent change is tested. Wrong = any blame
+Other methods: pass rates = the undo with the pass count nearest to the old one. McNemar = the undo that differs from the new version, p < 0.05, if exactly 1 does.
+  No doubt = the undo that brings back most answers. This is Unsaid without its checks."""
+import collections, csv, itertools, json, math, os, sys, tempfile, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from unsaid import check
-URL = "https://huggingface.co/datasets/benchflow/skillsbench-leaderboard/resolve/main/analysis/pr8_pr2_pr3_selected/selected_trials.csv"
-F = "selected_trials.csv"
-if not os.path.exists(F): urllib.request.urlretrieve(URL, F)
-rows = list(csv.DictReader(open(F, encoding="utf-8")))
-T = collections.defaultdict(dict)   # (harness, model, mode, slot) -> {task: pass/fail}
-for r in rows:
-    if r["reward"] not in ("", None): T[r["harness"], r["model"], r["mode"], int(r["trial_slot"])][r["task"]] = "pass" if float(r["reward"]) == 1 else "fail"
-print("status:", collections.Counter(r["status_for_analysis"] for r in rows).most_common(8))
-config = sorted({k[:3] for k in T}); full = collections.defaultdict(lambda: [{}, {}, {}])
-for c in config:
-    s = [T.get((*c, i), {}) for i in (1, 2, 3)]; both = set.intersection(*map(set, s)); full[c] = s
-    print(*c, "| tasks with 3 trials:", len(both), "| pass:", [sum(v[t] == "pass" for t in both) for v in s])
-d = tempfile.mkdtemp()
-def log(c, i, tasks):
-    p = os.path.join(d, "_".join(map(str, (*c, i))).replace("/", "-") + f"_{len(tasks)}.jsonl")
+BASE, tmp, MIN = "https://huggingface.co/datasets/benchflow/skillsbench-leaderboard/resolve/main/analysis/", tempfile.mkdtemp(), 30
+def table(path):
+    f = os.path.join(tempfile.gettempdir(), "skillsbench_" + path.replace("/", "_"))
+    if not os.path.exists(f): urllib.request.urlretrieve(BASE + path, f)
+    return open(f, encoding="utf-8")
+runs = collections.defaultdict(lambda: collections.defaultdict(list))   # (set, harness, model, skill) -> task -> [pass or fail]
+def add(group, harness, model, skill, task, reward): runs[group, harness, model, skill][task].append("pass" if float(reward) == 1 else "fail")
+for r in sorted(csv.DictReader(table("pr8_pr2_pr3_selected/selected_trials.csv")), key=lambda r: int(r["trial_slot"])): r["reward"] and add("first", r["harness"], r["model"], r["mode"] == "with-skills", r["task"], r["reward"])
+for r in sorted(json.load(table("paper_v1_xiangyi_completed_archive/manifest.json"))["trials"], key=lambda r: r["trial_index"]):
+    if r["condition"] in ("with", "without"): add("second", r["submission"].split("-with-")[0].split("-no-")[0], r["model"], r["condition"] == "with", r["task"], r["reward"])
+for r in map(json.loads, table("skillsbench/v1.1/official-selected/selected_runs.jsonl")): add("second", "openhands", r["model"], r["mode"] == "with", r["task"], r["reward"])
+runs = {c: [{t: v[i] for t, v in tasks.items() if len(v) >= 3} for i in range(3)] for c, tasks in runs.items()}
+def jobs(*cs): return sorted(set.intersection(*(set(runs[c][0]) if c in runs else set() for c in cs)))
+def log(c, i, t):
+    p = os.path.join(tmp, f"{abs(hash((c, i, *t)))}.jsonl")
     if not os.path.exists(p):
-        with open(p, "w") as f: f.writelines(json.dumps(dict(job=t, tool="answer", args=[full[c][i][t]])) + "\n" for t in sorted(tasks))
+        with open(p, "w") as f: f.writelines(json.dumps(dict(job=j, tool="answer", args=[runs[c][i][j]])) + "\n" for j in t)
     return p
-def jobs(*cs): return set.intersection(*(set(v) for c in cs for v in full[c]))   # a group without runs has no job
-P = list(itertools.permutations(range(3)))
-def tally(): return collections.Counter()
-def show(name, c): n = sum(c.values()); print(f"{name}: {n} tests | " + ", ".join(f"{k} {v} ({100 * v / n:.0f}%)" for k, v in c.most_common()))
-def one_change(old, new):
-    out = tally(); t = jobs(old, new)
-    if len(t) < 30: return out
-    for a in P:
-        for b in P:
-            r = check(log(old, a[0], t), log(new, b[0], t), [("real", log(old, a[1], t)), ("fake", log(new, b[1], t))], again=log(new, b[2], t))
-            out[r["guilty"] or ("pair" if r["together"] else "not clear")] += 1
-    return out
-A1, A2, B, C = tally(), tally(), tally(), tally()
-off = lambda c: (c[0], c[1], next(m for m in {x[2] for x in config} if "without" in m or "no" in m)); on = lambda c: (c[0], c[1], next(m for m in {x[2] for x in config} if not ("without" in m or "no" in m)))
-agents = sorted({c[:2] for c in config})
-for g in agents:
-    x = one_change(on(g + ("",)), off(g + ("",))); A1 += x
-    print("  skill removed", g, dict(x), "tasks", len(jobs(on(g + ("",)), off(g + ("",)))))
-for g, h in itertools.permutations(agents, 2):
-    if g[0] == h[0]: A2 += one_change(on(g + ("",)), on(h + ("",)))
-for c in config:
-    t = jobs(c)
-    if len(t) < 30: continue
-    for a in P:   # 3 trials: old, new, and the last one as fake 1; luck and fake 2 would need 5. So: 1 fake change against no luck run, and with new again = the same trial left out
-        r = check(log(c, a[0], t), log(c, a[1], t), [("fake", log(c, a[2], t))]); B[r["guilty"] and "blamed" or "not clear"] += 1
-passes = lambda c, i, t: sum(full[c][i][x] == "pass" for x in t)
-for g, h in itertools.permutations(agents, 2):
-    if g[0] != h[0]: continue
-    o, n, us, um = on(g + ("",)), off(h + ("",)), on(h + ("",)), off(g + ("",)); t = jobs(o, n, us, um)   # us: skill back. um: model back
-    if len(t) < 30: continue
+def mcnemar(a, b, t):
+    x, y = sum(a[j] == "pass" != b[j] for j in t), sum(b[j] == "pass" != a[j] for j in t); n = x + y
+    return min(1, 2 * sum(math.comb(n, k) for k in range(min(x, y) + 1)) / 2 ** n)
+ORDER = list(itertools.permutations(range(3))); count = lambda v, t: sum(v[j] == "pass" for j in t)
+back = lambda v, o, n, t: sum(v[j] == o[j] != n[j] for j in t); pick = lambda real, fake: "right" if real > fake else "wrong" if fake > real else "not clear"
+def one_change(old, new, t, out):
+    for a, b in itertools.product(ORDER, ORDER):
+        (O, R), (N, F) = (runs[old][i] for i in a[:2]), (runs[new][i] for i in b[:2]); o, n, real, fake, again = log(old, a[0], t), log(new, b[0], t), log(old, a[1], t), log(new, b[1], t), log(new, b[2], t)
+        out["pass rates"][pick(-abs(count(R, t) - count(O, t)), -abs(count(F, t) - count(O, t)))] += 1
+        r, f = mcnemar(N, R, t) < .05, mcnemar(N, F, t) < .05; out["McNemar"][pick(r, f)] += 1
+        out["no doubt"][pick(back(R, O, N, t), back(F, O, N, t))] += 1
+        u = check(o, n, [("real", real), ("fake", fake)], again=again); out["Unsaid"]["right" if u["guilty"] == "real" else "wrong" if u["guilty"] or u["together"] else "not clear"] += 1
+        out["D, no doubt"]["wrong" if back(F, O, N, t) else "not clear"] += 1
+        out["D, Unsaid"]["wrong" if check(o, n, [("fake", fake)], again=again)["guilty"] else "not clear"] += 1
+def two_changes(old, new, skill, model, t, out):   # skill, model: the version with that part put back
     for i in range(3):
-        rest = [k for k in range(3) if k != i]; rate = lambda c: sum(passes(c, k, t) for k in rest)
-        r = check(log(o, i, t), log(n, i, t), [("skill", log(us, i, t)), ("model", log(um, i, t))], again=log(n, rest[0], t))
-        far = {"skill": abs(rate(us) - rate(o)), "model": abs(rate(um) - rate(o))}; best = min(far, key=far.get)
-        C[("right" if r["guilty"] == best else "wrong") if r["guilty"] else "pair" if r["together"] else "not clear"] += 1
-show("A skill removed", A1); show("A model swapped", A2); show("B nothing changed", B); show("C both changed", C)
+        rest = [k for k in range(3) if k != i]; far = lambda c: abs(sum(count(runs[c][k], t) - count(runs[old][k], t) for k in rest)); truth = "skill" if far(skill) < far(model) else "model"
+        if far(skill) == far(model): continue
+        r = check(log(old, i, t), log(new, i, t), [("skill", log(skill, i, t)), ("model", log(model, i, t))], again=log(new, rest[0], t))
+        out["C, Unsaid"]["not clear" if not r["guilty"] else "right" if r["guilty"] == truth else "wrong"] += 1
+def show(title, out, groups):
+    print(f"\n{title}: {groups} groups")
+    for name, c in out.items(): n = sum(c.values()); print(f"  {name:<12} right {c['right']:>5} ({100 * c['right'] / n:.0f}%)   not clear {c['not clear']:>5}   wrong {c['wrong']:>5} ({100 * c['wrong'] / n:.1f}%)   of {n}")
+new_ = lambda: collections.defaultdict(collections.Counter)
+if __name__ == "__main__":
+    for part in ("first", "second"):
+        agents = sorted({c[1:3] for c in runs if c[0] == part}); C = lambda g, skill: (part, *g, skill); print(f"\n===== {part.upper()} SET")
+        out, used = new_(), 0
+        for g in agents:
+            t = jobs(C(g, True), C(g, False))
+            if len(t) < MIN: continue
+            one = new_(); one_change(C(g, True), C(g, False), t, one); used += 1; print("  ", *g, f"| {len(t)} tasks |", dict(one["Unsaid"]))
+            for k, v in one.items(): out[k] += v
+        show("A, skill removed", out, used)
+        out, used = new_(), 0; both, pairs = new_(), 0
+        for g, h in itertools.permutations(agents, 2):
+            if g[0] != h[0]: continue
+            t = jobs(C(g, True), C(h, True))
+            if len(t) >= MIN: one_change(C(g, True), C(h, True), t, out); used += 1
+            t = jobs(C(g, True), C(h, False), C(h, True), C(g, False))
+            if len(t) >= MIN: two_changes(C(g, True), C(h, False), C(h, True), C(g, False), t, both); pairs += 1
+        if used: show("A, model swapped", out, used)
+        if pairs: show("C, both changed", both, pairs)
+        out, used = new_(), 0
+        for c in runs:
+            if c[0] == part and len(t := jobs(c)) >= MIN:
+                used += 1
+                for a in ORDER: out["B, Unsaid"]["wrong" if check(log(c, a[0], t), log(c, a[1], t), [("fake", log(c, a[2], t))])["guilty"] else "not clear"] += 1
+        show("B, nothing changed, no repeat run", out, used)
